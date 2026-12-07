@@ -1,0 +1,18 @@
+[
+ {
+  "cmd": "uname -a",
+  "expect": "Minix minix 3.3.0 Minix 3.3.0 (GENERIC) i386"
+ },
+ {
+  "cmd": "echo TERM=$TERM",
+  "expect": "TERM=xterm"
+ },
+ {
+  "cmd": "lua -v",
+  "expect": "Lua 5.1.5"
+ },
+ {
+  "cmd": "ls /home/student",
+  "expect": "intro"
+ }
+]

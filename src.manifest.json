@@ -1,0 +1,12 @@
+{
+  "areas": [
+    { "key": "kernel", "label": { "ko": "커널 — main · system" }, "files": ["minix/kernel/main.c", "minix/kernel/system.c"] },
+    { "key": "libsys", "label": { "ko": "lib/libsys — 커널 호출 포장" }, "files": ["minix/lib/libsys/kernel_call.c"] },
+    { "key": "rs", "label": { "ko": "재생 서버 RS — 자가 치유" }, "files": ["minix/servers/rs/main.c", "minix/servers/rs/request.c", "minix/servers/rs/manager.c"] },
+    { "key": "pm", "label": { "ko": "프로세스 관리자 PM" }, "files": ["minix/servers/pm/main.c"] },
+    { "key": "vfs", "label": { "ko": "가상 파일 시스템 VFS" }, "files": ["minix/servers/vfs/main.c"] },
+    { "key": "procfs", "label": { "ko": "procfs — /proc" }, "files": ["minix/fs/procfs/pid.c"] },
+    { "key": "tty", "label": { "ko": "TTY 드라이버 — tty · rs232" }, "files": ["minix/drivers/tty/tty/tty.c", "minix/drivers/tty/tty/arch/i386/rs232.c"] },
+    { "key": "init", "label": { "ko": "사용자 공간 init" }, "files": ["sbin/init/init.c"] }
+  ]
+}

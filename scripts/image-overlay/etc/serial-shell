@@ -1,0 +1,11 @@
+#!/bin/sh
+# /etc/serial-shell — MINIX Lab 이미지가 /etc/ttys 의 tty00 줄에 getty 대신 두는 프로그램.
+# init 은 이 프로그램을 "/bin/sh /etc/serial-shell tty00" 처럼 마지막 인자로 회선 이름을 붙여 실행하고,
+# 표준입출력은 콘솔(/dev/console)로 남겨 둔다(getty 는 스스로 회선을 연다). 그래서:
+#   1) 표준입출력을 직렬 회선으로 바꾼다.
+#   2) getty 가 넘기듯 login -f root(암호 없는 사전 인증)를 실행한다. login 이 세션·제어 터미널을 잡고
+#      /etc/ttys 의 터미널 종류(xterm)를 TERM 으로 정하고 motd(부팅 완료 표식)를 찍은 뒤 루트 셸을 연다.
+#      강의용 이미지라 로그인 절차를 생략한다.
+tty=${1:-tty00}
+exec < /dev/$tty > /dev/$tty 2>&1
+exec /usr/bin/login -f root

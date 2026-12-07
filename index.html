@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko" data-langs="ko" data-lang-key="minix-lab-lang" data-title-en="MINIX Lab" data-title-ko="MINIX Lab">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MINIX Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23306998'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23ffd43b'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <script src="js/lang.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+<style>:root{--logo-bg: #1d6f66; --logo-fg: #f5e6a8; --accent: #17756a; --accent-strong: #0f5a52; --accent-soft: #e2f2ef; --accent-text: #ffffff; --mark: #f5c84c;}@media (prefers-color-scheme: dark){:root{--accent: #5fc3b4; --accent-strong: #8ad9cd; --accent-soft: #173330; --accent-text: #0c1a19;}}</style>
+</head>
+<body data-root="" data-site="{&quot;sourceRoot&quot;:&quot;src&quot;,&quot;langs&quot;:[&quot;ko&quot;]}" data-vm="{&quot;memoryMb&quot;:256,&quot;vgaMemoryMb&quot;:2,&quot;display&quot;:&quot;serial&quot;,&quot;cdrom&quot;:&quot;images/minix-lab.iso.zst&quot;,&quot;cdromSize&quot;:80715776,&quot;bootOrder&quot;:802,&quot;exchange&quot;:false,&quot;ready&quot;:&quot;minix-lab: serial console ready&quot;,&quot;termBar&quot;:&quot;tty00 — 115200 8N1&quot;,&quot;bootSeconds&quot;:&quot;20–45&quot;,&quot;term&quot;:{&quot;cols&quot;:100,&quot;rows&quot;:30},&quot;home&quot;:&quot;/home/student&quot;,&quot;cd&quot;:&quot;cd ~/{dir}&quot;,&quot;modemLines&quot;:true,&quot;dir&quot;:&quot;&quot;}">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html"><span class="logo" aria-hidden="true">&gt;_</span><span>MINIX Lab</span></a>
+      <details class="toc">
+        <summary>목차<span class="toc-caret" aria-hidden="true">▾</span></summary>
+        <ol class="toc-menu">
+          <li><a href="intro/index.html"><span class="toc-num">01</span>MINIX 3.3.0 들여다보기</a></li>
+
+        </ol>
+      </details>
+      <details class="toc src-toc" id="srctoc">
+        <summary>소스 분석<span class="toc-caret" aria-hidden="true">▾</span></summary>
+        <div class="toc-menu src-menu">
+          <input id="src-search" type="search" placeholder="심볼·파일 검색 (예: do_fork, fork.c)" autocomplete="off" spellcheck="false" aria-label="소스 검색">
+          <ol id="src-menu"></ol>
+        </div>
+      </details>
+      <nav class="chapnav" aria-label="장 바로가기">
+        <a href="intro/index.html" title="MINIX 3.3.0 들여다보기">1장 · 들여다보기</a>
+      </nav>
+
+    </div>
+  </div>
+  <div class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">운영체제의 설계와 구현 · MINIX 3.3.0 (588a35b)</p>
+      <h1>브라우저에서 MINIX 3.3.0을 부팅하고, 그 소스를 줄 단위로 읽습니다</h1>
+      <div class="lead">설치할 것이 없습니다. 페이지 안의 가상 머신(x86 에뮬레이터 v86)이 MINIX 3.3.0 공식 CD에서 만든 작은 이미지로 부팅하고, 직렬 터미널로 루트 셸을 줍니다. ▶ 단계를 눌러 명령을 직접 실행한 뒤, 그 아래에서 그 명령이 지나가는 커널·서버 코드를 원본 줄 번호 그대로 읽습니다.</div>
+      <div class="hero-actions">
+        <a class="btn primary" href="#chapters">목차 보기</a>
+      </div>
+      <p class="hero-stats">1장 · 예제 4개 · 소스 파일 12개</p>
+    </div>
+    <div class="hero-term" aria-hidden="true">
+      <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span>root@minix</span></div>
+      <pre><span class="p">root@minix:~$</span> uname -a
+Minix minix 3.3.0 Minix 3.3.0 (GENERIC) i386
+<span class="p">root@minix:~$</span> ls /
+.rootfiles   bin          etc          proc         sys
+.usrfiles    boot         home         root         tmp
+.usrkb       boot_monitor lib          sbin         usr
+CD           dev          mnt          service      var
+<span class="p">root@minix:~$</span> ps -ax
+ (-1)   ?  0:00 kernel
+    5   ?  0:00 pm
+    7   ?  0:02 vfs
+   71   ?  0:00 /service/mfs /dev/c0d2p2 /usr
+<span class="p">root@minix:~$</span> <span class="cursor"> </span></pre>
+    </div>
+  </header>
+
+  <section class="howto" aria-label="How to use / 사용법">
+    <ol>
+      <li><span class="n">1</span><div><strong>장 고르기</strong><div class="howto-text">아래 장 카드에서 읽을 주제를 고릅니다. 장마다 같은 MINIX 이미지가 쓰이므로 어느 장에서든 같은 환경입니다.</div></div></li>
+      <li><span class="n">2</span><div><strong>예제 고르고 ▶ 누르기</strong><div class="howto-text">가상 머신 상태가 준비됨(초록 점)으로 바뀌면 ▶ 버튼이 명령을 터미널에 입력합니다. 직접 타이핑해도 됩니다. 루트 셸이고 암호는 없습니다.</div></div></li>
+      <li><span class="n">3</span><div><strong>소스 분석 읽기</strong><div class="howto-text">터미널 아래 발췌는 v3.3.0 태그의 원본 그대로입니다. 파일:줄을 누르면 소스 뷰어가 그 줄을 열고, 식별자를 누르면 정의·사용 위치가 연결됩니다.</div></div></li>
+    </ol>
+    <div class="tip">루트 파일 시스템은 램 디스크라 바뀐 내용은 새로고침하면 사라집니다. /usr 는 읽기 전용이고, 파일을 만들려면 /tmp 를 쓰세요. 게스트 안에 C 컴파일러는 없습니다(이미지 크기 때문). 명령과 Lua 5.1 스크립트로 실험합니다.</div>
+  </section>
+
+  <main class="list" id="chapters">
+    <div class="chapter-grid">
+      <article class="chapter-card">
+        <a class="chapter-card-head" href="intro/index.html">
+          <span class="ch-num">01</span>
+          <span class="ch-name">MINIX 3.3.0 들여다보기<small>예제 4개</small></span>
+          <span class="ch-go" aria-hidden="true">→</span>
+        </a>
+        <p class="ch-sum">uname·sysenv·mount·ps 와 /proc 로 돌아가는 시스템을 살펴보고, Lua 스크립트로 같은 정보를 직접 읽는다.</p>        <ul class="chips">
+          <li><a href="intro/index.html#ex=what_runs_here">what_runs_here</a></li>
+          <li><a href="intro/index.html#ex=process_map">process_map</a></li>
+          <li><a href="intro/index.html#ex=lua_hello">lua_hello</a></li>
+          <li><a href="intro/index.html#ex=lua_psinfo">lua_psinfo</a></li>
+        </ul>
+        <ul class="chips src" aria-label="이 장이 읽는 소스">
+          <li><a href="#src=sbin/init/init.c" title="sbin/init/init.c">init/init.c</a></li>
+          <li><a href="#src=minix/drivers/tty/tty/arch/i386/rs232.c" title="minix/drivers/tty/tty/arch/i386/rs232.c">i386/rs232.c</a></li>
+          <li><a href="#src=minix/fs/procfs/pid.c" title="minix/fs/procfs/pid.c">procfs/pid.c</a></li>
+          <li><a href="#src=minix/kernel/system.c" title="minix/kernel/system.c">kernel/system.c</a></li>
+          <li><a href="#src=minix/kernel/main.c" title="minix/kernel/main.c">kernel/main.c</a></li>
+          <li><a href="#src=minix/servers/rs/main.c" title="minix/servers/rs/main.c">rs/main.c</a></li>          <li><a href="intro/index.html#analysis-intro">+2</a></li>
+        </ul>
+        <p class="ch-short"><code>intro/</code></p>
+      </article>
+
+    </div>
+  </main>
+  </div>
+  <div id="code-modal" hidden>
+    <div class="code-win" role="dialog" aria-modal="true" aria-label="소스 뷰어">
+      <div class="term-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span id="code-title">src/</span>
+        <span id="code-meta"></span>
+        <button id="code-close" class="ghost-btn" type="button" aria-label="닫기">✕ 닫기</button>
+      </div>
+      <div class="code-main">
+        <div id="code-scroll"><pre id="code-body"></pre></div>
+        <aside id="sym-panel" hidden>
+          <header><b id="sym-name"></b><button id="sym-close" class="ghost-btn" type="button" aria-label="닫기">✕</button></header>
+          <div id="sym-body"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <script src="js/codeview.js"></script>
+</body>
+</html>

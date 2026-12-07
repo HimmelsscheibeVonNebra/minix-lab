@@ -1,0 +1,129 @@
+{
+  "id": "minix-lab",
+  "site": "MINIX Lab",
+  "langs": [
+    "ko"
+  ],
+  "eyebrow": {
+    "ko": "운영체제의 설계와 구현 · MINIX 3.3.0 (588a35b)"
+  },
+  "headline": {
+    "ko": "브라우저에서 MINIX 3.3.0을 부팅하고, 그 소스를 줄 단위로 읽습니다"
+  },
+  "lead": {
+    "ko": "설치할 것이 없습니다. 페이지 안의 가상 머신(x86 에뮬레이터 v86)이 MINIX 3.3.0 공식 CD에서 만든 작은 이미지로 부팅하고, 직렬 터미널로 루트 셸을 줍니다. ▶ 단계를 눌러 명령을 직접 실행한 뒤, 그 아래에서 그 명령이 지나가는 커널·서버 코드를 원본 줄 번호 그대로 읽습니다."
+  },
+  "heroTerm": {
+    "host": "root@minix",
+    "lines": [
+      {
+        "cmd": "uname -a",
+        "out": [
+          "Minix minix 3.3.0 Minix 3.3.0 (GENERIC) i386"
+        ]
+      },
+      {
+        "cmd": "ls /",
+        "out": [
+          ".rootfiles   bin          etc          proc         sys",
+          ".usrfiles    boot         home         root         tmp",
+          ".usrkb       boot_monitor lib          sbin         usr",
+          "CD           dev          mnt          service      var"
+        ]
+      },
+      {
+        "cmd": "ps -ax",
+        "out": [
+          " (-1)   ?  0:00 kernel",
+          "    5   ?  0:00 pm",
+          "    7   ?  0:02 vfs",
+          "   71   ?  0:00 /service/mfs /dev/c0d2p2 /usr"
+        ]
+      }
+    ]
+  },
+  "howto": [
+    {
+      "title": {
+        "ko": "장 고르기"
+      },
+      "text": {
+        "ko": "아래 장 카드에서 읽을 주제를 고릅니다. 장마다 같은 MINIX 이미지가 쓰이므로 어느 장에서든 같은 환경입니다."
+      }
+    },
+    {
+      "title": {
+        "ko": "예제 고르고 ▶ 누르기"
+      },
+      "text": {
+        "ko": "가상 머신 상태가 준비됨(초록 점)으로 바뀌면 ▶ 버튼이 명령을 터미널에 입력합니다. 직접 타이핑해도 됩니다. 루트 셸이고 암호는 없습니다."
+      }
+    },
+    {
+      "title": {
+        "ko": "소스 분석 읽기"
+      },
+      "text": {
+        "ko": "터미널 아래 발췌는 v3.3.0 태그의 원본 그대로입니다. 파일:줄을 누르면 소스 뷰어가 그 줄을 열고, 식별자를 누르면 정의·사용 위치가 연결됩니다."
+      }
+    }
+  ],
+  "tip": {
+    "ko": "루트 파일 시스템은 램 디스크라 바뀐 내용은 새로고침하면 사라집니다. /usr 는 읽기 전용이고, 파일을 만들려면 /tmp 를 쓰세요. 게스트 안에 C 컴파일러는 없습니다(이미지 크기 때문). 명령과 Lua 5.1 스크립트로 실험합니다."
+  },
+  "hint": {
+    "ko": "MINIX 3.3.0 · 루트 셸(자동 로그인) · /home/student 에 예제 파일 · Lua 5.1.5 사용 가능 · C 컴파일러 없음 · 파일을 올리거나 내려받을 수 없음"
+  },
+  "slowNote": {
+    "ko": "에뮬레이터라 실제 PC보다 수십 배 느립니다. 한참 걸릴 수 있습니다."
+  },
+  "machine": {
+    "memoryMb": 256,
+    "vgaMemoryMb": 2,
+    "display": "serial",
+    "cdrom": "images/minix-lab.iso.zst",
+    "cdromSize": 80715776,
+    "bootOrder": 802,
+    "exchange": false,
+    "ready": "minix-lab: serial console ready",
+    "termBar": "tty00 — 115200 8N1",
+    "bootSeconds": "20–45",
+    "term": {
+      "cols": 100,
+      "rows": 30
+    },
+    "home": "/home/student",
+    "cd": "cd ~/{dir}",
+    "modemLines": true
+  },
+  "machineProfiles": {
+    "default": {},
+    "screen": {
+      "display": "screen",
+      "screenReady": "login:\\s*$",
+      "bootSeconds": "20–40"
+    }
+  },
+  "theme": {
+    "logoBg": "#1d6f66",
+    "logoFg": "#f5e6a8",
+    "accent": "#17756a",
+    "accentStrong": "#0f5a52",
+    "accentSoft": "#e2f2ef",
+    "accentText": "#ffffff",
+    "mark": "#f5c84c",
+    "dark-accent": "#5fc3b4",
+    "dark-accentStrong": "#8ad9cd",
+    "dark-accentSoft": "#173330",
+    "dark-accentText": "#0c1a19"
+  },
+  "source": {
+    "label": {
+      "ko": "소스 분석"
+    },
+    "title": {
+      "ko": "MINIX 3.3.0 원본 소스 (588a35b)"
+    },
+    "root": "src"
+  }
+}

@@ -1,0 +1,35 @@
+<h2>이 장에서 볼 것</h2>
+<p>MINIX 3 는 <strong>커널 안의 태스크</strong>(IPC·스케줄·시계), <strong>사용자 공간의 서버</strong>(PM·VFS·RS·DS·VM·IS), 그리고 <strong>드라이버</strong>로 나뉜다. 커널은 메시지 전달과 스케줄링만 하고, 나머지는 모두 별도 프로세스다. 이 장은 그 분할이 실행 중인 시스템에서 어떻게 <em>보이는지</em> 확인하고, 그 모습을 만드는 소스 네 곳을 읽는다.</p>
+
+<h3>1. 부팅 변수가 알려 주는 것</h3>
+<p><kbd>sysenv</kbd> 의 출력은 부트 모니터가 커널에 넘긴 값이다. <code>bootcd=1</code> 과 <code>cdproberoot=1</code> 은 CD 에서 부팅했다는 뜻이고, <code>rootdevname=ram</code> 은 루트 파일 시스템을 램 디스크로 올린다는 뜻이다. <kbd>mount</kbd> 를 보면 <code>/</code> 가 <code>/dev/ram</code> 에, <code>/usr</code> 이 CD 의 <code>c0d2p2</code> 에 읽기 전용으로 붙어 있다. 그래서 파일을 고치면 <code>/</code> 쪽(예: <code>/tmp</code>)에서만 저장되고, 새로고침하면 사라진다.</p>
+
+<h3>2. ps -ax 의 세 종류</h3>
+<ul>
+  <li><strong>PID 가 음수</strong>: 커널 안의 태스크다. <code>-1 kernel</code>, <code>-2 system</code>, <code>-3 clock</code>, <code>-4 idle</code>, <code>-5 asyncm</code>. ps 가 커널 태스크를 음수 번호로 표시한 것이다.</li>
+  <li><strong>작은 양수 PID, 이름만 있는 줄</strong>: 부팅 때 커널이 직접 띄운 서버들이다. <code>1 init</code>(사용자 공간 init), <code>3 ds</code>(데이터 저장), <code>4 rs</code>(재생 서버 RS), <code>5 pm</code>, <code>6 sched</code>, <code>7 vfs</code>, <code>8 memory</code>, <code>9 tty</code>, <code>11 vm</code>, <code>12 pfs</code>.</li>
+  <li><strong><code>/service/…</code> 로 보이는 줄</strong>: RS 가 나중에 시작한 드라이버와 서비스다(<code>pci</code>, <code>input</code>, <code>pckbd</code>, <code>at_wini</code>, <code>procfs</code>, 두 개의 <code>mfs</code> …).</li>
+</ul>
+<p><kbd>ps -al</kbd> 의 <code>RECV</code> 칸은 프로세스가 <strong>누구의 메시지를 기다리는지</strong> 보여 준다. <code>getty</code> 는 <code>(tty) vfs</code> 이다. getty 가 VFS 를 기다리고, VFS 는 그 요청(회선 읽기) 때문에 TTY 태스크를 기다린다는 뜻이다. 괄호 안은 <code>commands/ps/ps.c</code> 의 <code>prrecv</code> 가 VFS 가 다시 기다리는 상대를 적어 준 것이다. MINIX 에서 <em>기다린다</em>는 것은 대부분 <em>메시지를 기다리며 봉쇄된 상태</em>다.</p>
+
+<h3>3. /proc 은 procfs 가 만든 모습이다</h3>
+<p><code>/proc/&lt;pid&gt;/psinfo</code> 는 procfs 가 그때그때 만들어 내는 한 줄이다. 앞부분은 버전, 종류(<code>T</code> 커널 태스크·<code>U</code> 사용자 프로세스·<code>S</code> 시스템 프로세스), 엔드포인트, 이름, 상태 순서다(<code>pid_psinfo</code>). 커널 태스크는 <code>/proc/-1</code> 처럼 음수 디렉터리에 있다. 예제 <code>lua_psinfo</code> 는 이 파일들을 읽어 <code>ps</code> 와 같은 표를 직접 만든다.</p>
+
+<h3>4. 이 터미널은 어떻게 열렸나</h3>
+<p>공식 CD 에서 직렬 회선 <code>tty00</code> 은 꺼져 있다(<code>/etc/ttys</code> 에서 <code>off</code>). MINIX Lab 이미지는 그 줄을 켜고 프로그램을 <code>/bin/sh /etc/serial-shell</code> 로 바꿨다. 사용자 공간 <code>init</code> 는 이 줄을 읽어 <code>start_getty</code> 로 자식을 하나 만들고, 자식은 <code>execv</code> 로 그 프로그램이 된다. 프로그램은 회선을 연 뒤 <code>login -f root</code> 을 실행해 암호 없이 루트 셸을 연다.</p>
+<p>에뮬레이터 쪽에도 한 가지 준비가 필요했다. RS232 드라이버는 <code>devready</code>, 곧 CTS 신호를 검사하고 송신하므로, v86 의 UART 가 모뎀 선을 0 으로 두는 기본 상태로는 출력이 멈춘다. 사이트는 에뮬레이터를 만든 직후 세 모뎀 선을 올린다.</p>
+
+<h3>5. 자가 치유는 코드로 먼저 읽는다</h3>
+<p>재생 서버 RS(<code>ps</code> 의 <code>rs</code>) 는 <code>do_period</code> 를 주기로 돌며 서비스의 하트비트를 검사하고, 죽은 서비스는 <code>restart_service</code> 로 되살린다. 되살리는 방식은 "죽은 것을 그대로 다시 실행"이 아니라 <strong>복제본을 만들고 교체</strong>하는 것이다.</p>
+<p>이 장에서 그 동작을 실제로 겪어 보는 예제는 넣지 않았다. 게스트에서 드라이버를 죽이는 시도를 했을 때 PID 가 바뀌는 것을 확인하지 못했기 때문이다(<code>kill -9</code> 는 오류 없이 돌아왔지만 프로세스가 그대로 남았고, <code>service restart random</code> 은 <em>Device busy</em> 를 돌려주었다). 원인은 아직 밝히지 않았다.</p>
+
+<h3>6. ps -ax 의 목록은 어디서 오나</h3>
+<p>목록의 앞부분(커널 태스크와 작은 번호의 서버)은 <code>/etc/rc</code> 가 시작한 것이 아니라 커널의 <strong>부팅 이미지</strong>다. <code>kmain</code> 이 <code>image</code> 표대로 프로세스 표를 미리 채우고, 모듈 개수가 맞지 않으면 패닉한다. 사용자 공간 <code>init</code> 은 그 뒤에 <code>sh /etc/rc autoboot</code> 를 실행하고, rc 가 끝난 뒤에야 <code>/etc/ttys</code> 의 회선에 <code>start_getty</code> 를 부른다. 즉 지금 이 터미널은 부팅 순서의 맨 끝에서 열렸다.</p>
+<p>이름이 하나 더 헷갈린다. <code>ps</code> 의 <code>1 init</code> 은 <code>/etc/rc</code> 를 실행하는 <strong>사용자 공간 init</strong>(<code>/sbin/init</code>) 이고, 재생 서버 RS 는 별도 줄인 <code>4 rs</code> 이다. 둘은 다른 프로그램이다.</p>
+
+<h2>도전 과제</h2>
+<ul>
+  <li><kbd>ps -al</kbd> 로 자신의 셸의 줄을 찾고, <code>cat /proc/&lt;pid&gt;/psinfo</code> 와 비교해 보라.</li>
+  <li><code>lua_psinfo</code> 를 고쳐 상태별로 개수를 세 보라(<code>S</code>, <code>W</code>, <code>R</code>).</li>
+  <li><code>/proc/-2</code>(SYSTEM 태스크)와 <code>/proc/7</code>(VFS)의 <code>cmdline</code> 을 비교하라.</li>
+</ul>

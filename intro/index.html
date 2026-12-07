@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko" data-langs="ko" data-lang-key="minix-lab-lang" data-title-en="MINIX 3.3.0 들여다보기 · MINIX Lab" data-title-ko="MINIX 3.3.0 들여다보기 · MINIX Lab">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MINIX 3.3.0 들여다보기 · MINIX Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23306998'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23ffd43b'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <script src="../js/lang.js"></script>
+  <link rel="stylesheet" href="../css/style.css">
+<style>:root{--logo-bg: #1d6f66; --logo-fg: #f5e6a8; --accent: #17756a; --accent-strong: #0f5a52; --accent-soft: #e2f2ef; --accent-text: #ffffff; --mark: #f5c84c;}@media (prefers-color-scheme: dark){:root{--accent: #5fc3b4; --accent-strong: #8ad9cd; --accent-soft: #173330; --accent-text: #0c1a19;}}</style>
+  <link rel="stylesheet" href="../vendor/xterm/xterm.css">
+  <script src="../vendor/xterm/xterm.js"></script>
+  <script src="../build/libv86.js"></script>
+  <script src="../js/vm.js"></script>
+</head>
+<body data-root="../" data-site="{&quot;sourceRoot&quot;:&quot;src&quot;,&quot;langs&quot;:[&quot;ko&quot;]}" data-vm="{&quot;memoryMb&quot;:256,&quot;vgaMemoryMb&quot;:2,&quot;display&quot;:&quot;serial&quot;,&quot;cdrom&quot;:&quot;images/minix-lab.iso.zst&quot;,&quot;cdromSize&quot;:80715776,&quot;bootOrder&quot;:802,&quot;exchange&quot;:false,&quot;ready&quot;:&quot;minix-lab: serial console ready&quot;,&quot;termBar&quot;:&quot;tty00 — 115200 8N1&quot;,&quot;bootSeconds&quot;:&quot;20–45&quot;,&quot;term&quot;:{&quot;cols&quot;:100,&quot;rows&quot;:30},&quot;home&quot;:&quot;/home/student&quot;,&quot;cd&quot;:&quot;cd ~/{dir}&quot;,&quot;modemLines&quot;:true,&quot;dir&quot;:&quot;&quot;}">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html"><span class="logo" aria-hidden="true">&gt;_</span><span>MINIX Lab</span></a>
+      <details class="toc">
+        <summary><span class="toc-num">01</span>MINIX 3.3.0 들여다보기<span class="toc-caret" aria-hidden="true">▾</span></summary>
+        <ol class="toc-menu">
+          <li><a href="../intro/index.html" aria-current="page"><span class="toc-num">01</span>MINIX 3.3.0 들여다보기</a></li>
+
+        </ol>
+      </details>
+      <details class="toc src-toc" id="srctoc">
+        <summary>소스 분석<span class="toc-caret" aria-hidden="true">▾</span></summary>
+        <div class="toc-menu src-menu">
+          <input id="src-search" type="search" placeholder="심볼·파일 검색 (예: do_fork, fork.c)" autocomplete="off" spellcheck="false" aria-label="소스 검색">
+          <ol id="src-menu"></ol>
+        </div>
+      </details>
+      <nav class="chapnav" aria-label="장 바로가기">
+        <a href="../intro/index.html" aria-current="page" title="MINIX 3.3.0 들여다보기">1장 · 들여다보기</a>
+      </nav>
+
+    </div>
+  </div>
+  <div class="page">
+  <header class="page-head">
+    <div class="page-head-top">
+      <span class="eyebrow">01장 · 예제 4개</span>
+      <nav class="pager" aria-label="Previous and next chapter / 이전·다음 장"><span></span><span></span></nav>
+    </div>
+    <h1>MINIX 3.3.0 들여다보기</h1>
+    <div class="lead"><p>uname·sysenv·mount·ps 와 /proc 로 돌아가는 시스템을 살펴보고, Lua 스크립트로 같은 정보를 직접 읽는다. <span class="muted">·</span> <a href="#analysis-intro">소스 분석 ↓</a> · <a href="#notes-intro">강의 내용 ↓</a></p></div>
+  </header>
+  <main>
+    <section class="machine">
+      <div class="toolbar">
+        <button id="reset" type="button">재부팅</button>
+        <span id="status" role="status">준비 중…</span>
+      </div>
+      <div class="term-window">
+        <div class="term-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span>tty00 — 115200 8N1</span></div>
+        <div class="terminal-wrap"><div id="terminal"></div></div>
+      </div>
+      <div class="hint">MINIX 3.3.0 · 루트 셸(자동 로그인) · /home/student 에 예제 파일 · Lua 5.1.5 사용 가능 · C 컴파일러 없음 · 파일을 올리거나 내려받을 수 없음</div>
+      <div class="hint">예제 코드는 모두 가상 머신의 홈 디렉터리에 있습니다. 이 페이지의 예제는 모두 한 가상 머신에서 실행합니다. 다른 예제를 고르면 같은 머신에서 그 디렉터리로 이동하며, 고친 파일은 그대로 남습니다 (처음 상태로 돌리려면 재부팅).</div>
+    </section>
+    <aside class="guide">
+      <nav class="ex-picker" aria-label="Examples / 예제">
+        <h2>예제</h2>
+      <div class="ex-group">
+        <div class="ex-buttons">
+          <button type="button" data-pick="what_runs_here" aria-pressed="true">what_runs_here</button>
+          <button type="button" data-pick="process_map" aria-pressed="false">process_map</button>
+          <button type="button" data-pick="lua_hello" aria-pressed="false">lua_hello</button>
+          <button type="button" data-pick="lua_psinfo" aria-pressed="false">lua_psinfo</button>
+        </div>
+      </div>
+      </nav>
+      <section class="ex-panel" data-ex="what_runs_here" data-dir="">
+        <h2>what_runs_here</h2>
+        <p>이 가상 머신이 무엇인지: 커널 버전, 부트 변수, 마운트 상태</p>
+        <h3>실행 순서</h3>
+        <ol class="steps">
+        <li>
+          <div class="cmd"><button type="button" data-cmd="uname -a" title="Run in the terminal / 터미널에서 실행" aria-label="Run: uname -a">▶</button><code>uname -a</code></div>
+          <p>커널 이름·버전·빌드. 588a35b 은 v3.3.0 태그의 커밋이다.</p>
+        </li>
+        <li>
+          <div class="cmd"><button type="button" data-cmd="sysenv" title="Run in the terminal / 터미널에서 실행" aria-label="Run: sysenv">▶</button><code>sysenv</code></div>
+          <p>부트 모니터가 커널에 넘긴 변수. bootcd=1 과 cdproberoot=1 이 CD 부팅을 뜻한다.</p>
+        </li>
+        <li>
+          <div class="cmd"><button type="button" data-cmd="mount" title="Run in the terminal / 터미널에서 실행" aria-label="Run: mount">▶</button><code>mount</code></div>
+          <p>루트 / 는 램 디스크(/dev/ram), /usr 은 CD 의 두 번째 MFS 파티션(c0d2p2)을 읽기 전용으로 쓴다.</p>
+        </li>
+      </ol>
+      </section>
+      <section class="ex-panel" data-ex="process_map" data-dir="" hidden>
+        <h2>process_map</h2>
+        <p>ps -ax 로 보는 커널 태스크·서버·드라이버의 지도</p>
+        <h3>실행 순서</h3>
+        <ol class="steps">
+        <li>
+          <div class="cmd"><button type="button" data-cmd="ps -ax" title="Run in the terminal / 터미널에서 실행" aria-label="Run: ps -ax">▶</button><code>ps -ax</code></div>
+          <p>PID 가 음수인 항목은 커널 안의 태스크다(-1 kernel, -2 system, -3 clock, -4 idle, -5 asyncm). 그 다음 1(init), 3(ds), 4(rs), 5(pm), 6(sched), 7(vfs), 8(memory), 9(tty), 11(vm) 은 사용자 공간 서버, /service/… 는 드라이버다.</p>
+        </li>
+        <li>
+          <div class="cmd"><button type="button" data-cmd="ps -al" title="Run in the terminal / 터미널에서 실행" aria-label="Run: ps -al">▶</button><code>ps -al</code></div>
+          <p>사용자 프로세스의 상세. RECV 칸은 프로세스가 누구의 메시지를 기다리며 멈춰 있는지다(getty 는 vfs 를 기다린다).</p>
+        </li>
+        <li>
+          <div class="cmd"><button type="button" data-cmd="cat /proc/kinfo" title="Run in the terminal / 터미널에서 실행" aria-label="Run: cat /proc/kinfo">▶</button><code>cat /proc/kinfo</code></div>
+          <p>첫 숫자는 슬롯 수(프로세스+시스템 프로세스), 둘째 숫자는 현재 사용자 수다.</p>
+        </li>
+      </ol>
+      </section>
+      <section class="ex-panel" data-ex="lua_hello" data-dir="intro" hidden>
+        <h2>lua_hello <span class="muted">~/intro</span></h2>
+        <p>Lua 5.1 로 게스트 안의 정보 읽기</p>
+        <h3>실행 순서</h3>
+        <ol class="steps">
+        <li>
+          <div class="cmd"><button type="button" data-cmd="lua hello.lua" title="Run in the terminal / 터미널에서 실행" aria-label="Run: lua hello.lua">▶</button><code>lua hello.lua</code></div>
+          <p>게스트에 C 컴파일러는 없다. 스크립트는 /home/student/intro 에 있고 실행은 lua 로 한다.</p>
+        </li>
+      </ol>
+      </section>
+      <section class="ex-panel" data-ex="lua_psinfo" data-dir="intro" hidden>
+        <h2>lua_psinfo <span class="muted">~/intro</span></h2>
+        <p>ps 가 읽는 /proc/&lt;pid&gt;/psinfo 를 직접 읽어 표로 만들기</p>
+        <h3>실행 순서</h3>
+        <ol class="steps">
+        <li>
+          <div class="cmd"><button type="button" data-cmd="lua psinfo.lua" title="Run in the terminal / 터미널에서 실행" aria-label="Run: lua psinfo.lua">▶</button><code>lua psinfo.lua</code></div>
+          <p>엔드포인트 순서로 정렬한다. 음수 엔드포인트는 커널 태스크, S 는 시스템 프로세스, U 는 사용자 프로세스다. 형식은 fs/procfs/pid.c 의 pid_psinfo 가 만든다.</p>
+        </li>
+      </ol>
+      </section>
+
+    </aside>
+  </main>
+  <section class="sources">
+    <h2>소스</h2>
+    <div class="ex-sources" data-ex="lua_hello" hidden>
+    <details class="source" open data-path="/home/student/intro/hello.lua">
+      <summary>hello.lua <span class="muted src-lines" data-lines="6">6줄</span><span class="src-edited" hidden>터미널에서 수정됨</span></summary>
+      <pre class="code"><code><span class="ln">-- hello.lua — MINIX 게스트 안에서 도는 첫 Lua 스크립트</span>
+<span class="ln">print(&quot;hello from &quot; .. _VERSION .. &quot; on MINIX&quot;)</span>
+<span class="ln">print(&quot;TERM=&quot; .. (os.getenv(&quot;TERM&quot;) or &quot;?&quot;) .. &quot;  clock=&quot; .. string.format(&quot;%.2f&quot;, os.clock()))</span>
+<span class="ln">local f = assert(io.open(&quot;/proc/uptime&quot;))</span>
+<span class="ln">print(&quot;uptime(s)=&quot; .. f:read(&quot;*l&quot;))</span>
+<span class="ln">f:close()</span></code></pre>
+    </details>
+    </div>
+    <div class="ex-sources" data-ex="lua_psinfo" hidden>
+    <details class="source" open data-path="/home/student/intro/psinfo.lua">
+      <summary>psinfo.lua <span class="muted src-lines" data-lines="20">20줄</span><span class="src-edited" hidden>터미널에서 수정됨</span></summary>
+      <pre class="code"><code><span class="ln">-- psinfo.lua — /proc/&lt;pid&gt;/psinfo 를 읽어 프로세스 표를 찍는다. ps 명령이 읽는 것과 같은 파일이다.</span>
+<span class="ln">-- 한 줄의 앞부분(fs/procfs/pid.c 의 pid_psinfo): 버전 종류(U/S) 엔드포인트 이름 상태 ...</span>
+<span class="ln">local rows = {}</span>
+<span class="ln">local f = io.popen(&quot;ls /proc&quot;)</span>
+<span class="ln">for name in f:lines() do</span>
+<span class="ln">  local p = io.open(&quot;/proc/&quot; .. name .. &quot;/psinfo&quot;)</span>
+<span class="ln">  if p then</span>
+<span class="ln">    local line = p:read(&quot;*l&quot;)</span>
+<span class="ln">    p:close()</span>
+<span class="ln">    local ver, typ, ep, pname, state = line:match(&quot;^(%d+)%s+(%a)%s+(-?%d+)%s+(%S+)%s+(%a)&quot;)</span>
+<span class="ln">    if ver then table.insert(rows, { tonumber(ep), typ, pname, state }) end</span>
+<span class="ln">  end</span>
+<span class="ln">end</span>
+<span class="ln">f:close()</span>
+<span class="ln">table.sort(rows, function(a, b) return a[1] &lt; b[1] end)</span>
+<span class="ln">print(string.format(&quot;%5s  %s  %-10s %s&quot;, &quot;ep&quot;, &quot;T&quot;, &quot;name&quot;, &quot;state&quot;))</span>
+<span class="ln">for _, r in ipairs(rows) do</span>
+<span class="ln">  print(string.format(&quot;%5d  %s  %-10s %s&quot;, r[1], r[2], r[3], r[4]))</span>
+<span class="ln">end</span>
+<span class="ln">print(#rows .. &quot; entries&quot;)</span></code></pre>
+    </details>
+    </div>
+  </section>
+    <section class="analysis" id="analysis-intro">
+      <h2>소스 분석 — 관찰한 것이 소스 어디에서 나오는가</h2>
+      <div class="analysis-intro"><p>위 예제는 모두 <em>겉에서 본 모습</em>이다. 여기서는 그 모습을 만드는 코드 네 곳을 읽는다. 이 장이 읽는 파일은 v3.3.0 태그(커밋 588a35b)에서 가져온 것이고 줄 번호는 원본 그대로다.</p></div>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">1</span>
+          <h3>이 터미널을 연 프로세스: init 의 start_getty</h3>
+          <a class="read-where" href="#src=sbin/init/init.c:1325" title="소스 뷰어에서 열기"><code>sbin/init/init.c</code> 1325–1374 ↗</a>
+          <span class="read-syms"><a href="#sym=start_getty"><code>start_getty</code></a></span>
+        </div>
+        <div class="read-text"><p><code>/etc/ttys</code> 의 한 줄은 회선 하나에 어떤 프로그램을 붙일지 정한다. <code>/sbin/init</code> 는 <code>start_getty</code> 를 <em>회선마다</em> 부른다. 자식 프로세스는 아무 일도 하지 않고 <code>execv</code> 로 그 프로그램이 된다. 즉 init 은 프로그램을 직접 돌리지 않고 교체만 한다.</p><p>공식 이미지에서는 <code>getty</code> 가 로그인 프롬프트를 찍지만, MINIX Lab 이미지는 tty00 줄에 <code>/bin/sh /etc/serial-shell</code> 을 두어 자동으로 셸이 열리게 했다. init 은 마지막 인자로 회선 이름(tty00)을 덧붙인다. 그래서 이 프로그램은 표준입출력을 스스로 /dev/tty00 에 연결해야 한다.</p><p>프로그램이 바로 죽으면 다음에 fork 된 자식이 <em>getty repeating too quickly</em> 경고를 찍고 잠시 멈춘 뒤 execv 한다(실제로 첫 시도에서 이 경고를 보았다).</p></div>
+        <details class="read-excerpt" open>
+          <summary>원본 발췌 1325–1374 · 50줄</summary>
+          <pre class="code excerpt" data-src="sbin/init/init.c" data-from="1325" data-to="1374"><code><span class="ln" data-n="1325">static pid_t</span>
+<span class="ln" data-n="1326">start_getty(session_t *sp)</span>
+<span class="ln" data-n="1327">{</span>
+<span class="ln" data-n="1328">	pid_t pid;</span>
+<span class="ln" data-n="1329">	sigset_t mask;</span>
+<span class="ln" data-n="1330">	time_t current_time = time(NULL);</span>
+<span class="ln" data-n="1331"> </span>
+<span class="ln" data-n="1332">	/*</span>
+<span class="ln" data-n="1333">	 * fork(), not vfork() -- we can't afford to block.</span>
+<span class="ln" data-n="1334">	 */</span>
+<span class="ln" data-n="1335">	if ((pid = fork()) == -1) {</span>
+<span class="ln" data-n="1336">		emergency(&quot;can't fork for getty on port `%s': %m&quot;,</span>
+<span class="ln" data-n="1337">		    sp-&gt;se_device);</span>
+<span class="ln" data-n="1338">		return -1;</span>
+<span class="ln" data-n="1339">	}</span>
+<span class="ln" data-n="1340"> </span>
+<span class="ln" data-n="1341">	if (pid)</span>
+<span class="ln" data-n="1342">		return pid;</span>
+<span class="ln" data-n="1343"> </span>
+<span class="ln" data-n="1344">#ifdef CHROOT</span>
+<span class="ln" data-n="1345">	/* If /etc/rc did proceed inside chroot, we have to try as well. */</span>
+<span class="ln" data-n="1346">	if (did_multiuser_chroot)</span>
+<span class="ln" data-n="1347">		if (chroot(rootdir) != 0) {</span>
+<span class="ln" data-n="1348">			stall(&quot;can't chroot getty `%s' inside `%s': %m&quot;,</span>
+<span class="ln" data-n="1349">			    sp-&gt;se_getty_argv[0], rootdir);</span>
+<span class="ln" data-n="1350">			_exit(7);</span>
+<span class="ln" data-n="1351">		}</span>
+<span class="ln" data-n="1352">#endif /* CHROOT */</span>
+<span class="ln" data-n="1353"> </span>
+<span class="ln" data-n="1354">	if (current_time &gt; sp-&gt;se_started.tv_sec &amp;&amp;</span>
+<span class="ln" data-n="1355">	    current_time - sp-&gt;se_started.tv_sec &lt; GETTY_SPACING) {</span>
+<span class="ln" data-n="1356">		warning(&quot;getty repeating too quickly on port `%s', sleeping&quot;,</span>
+<span class="ln" data-n="1357">		    sp-&gt;se_device);</span>
+<span class="ln" data-n="1358">		(void)sleep(GETTY_SLEEP);</span>
+<span class="ln" data-n="1359">	}</span>
+<span class="ln" data-n="1360"> </span>
+<span class="ln" data-n="1361">	if (sp-&gt;se_window) {</span>
+<span class="ln" data-n="1362">		start_window_system(sp);</span>
+<span class="ln" data-n="1363">		(void)sleep(WINDOW_WAIT);</span>
+<span class="ln" data-n="1364">	}</span>
+<span class="ln" data-n="1365"> </span>
+<span class="ln" data-n="1366">	(void)sigemptyset(&amp;mask);</span>
+<span class="ln" data-n="1367">	(void)sigprocmask(SIG_SETMASK, &amp;mask, (sigset_t *) 0);</span>
+<span class="ln" data-n="1368"> </span>
+<span class="ln" data-n="1369">	(void)execv(sp-&gt;se_getty_argv[0], sp-&gt;se_getty_argv);</span>
+<span class="ln" data-n="1370">	stall(&quot;can't exec getty `%s' for port `%s': %m&quot;,</span>
+<span class="ln" data-n="1371">	    sp-&gt;se_getty_argv[0], sp-&gt;se_device);</span>
+<span class="ln" data-n="1372">	_exit(8);</span>
+<span class="ln" data-n="1373">	/*NOTREACHED*/</span>
+<span class="ln" data-n="1374">}</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">2</span>
+          <h3>init 가 /etc/ttys 한 줄을 어떻게 명령으로 바꾸는가</h3>
+          <a class="read-where" href="#src=sbin/init/init.c:1189" title="소스 뷰어에서 열기"><code>sbin/init/init.c</code> 1189–1206 ↗</a>
+          <span class="read-syms"><a href="#sym=setupargv"><code>setupargv</code></a><a href="#sym=construct_argv"><code>construct_argv</code></a></span>
+        </div>
+        <div class="read-text"><p>init 는 회선 이름을 getty 프로그램 문자열 뒤에 붙인 뒤(<code>asprintf</code>) <code>construct_argv</code> 로 잘라 인자 배열을 만든다. 그 배열이 위 <code>execv</code> 의 인자다. MINIX Lab 이미지에서는 <code>/bin/sh</code>, <code>/etc/serial-shell</code>, <code>tty00</code> 세 인자가 된다.</p></div>
+        <details class="read-excerpt">
+          <summary>원본 발췌 1189–1206 · 18줄</summary>
+          <pre class="code excerpt" data-src="sbin/init/init.c" data-from="1189" data-to="1206"><code><span class="ln" data-n="1189">static int</span>
+<span class="ln" data-n="1190">setupargv(session_t *sp, struct ttyent *typ)</span>
+<span class="ln" data-n="1191">{</span>
+<span class="ln" data-n="1192"> </span>
+<span class="ln" data-n="1193">	if (sp-&gt;se_getty) {</span>
+<span class="ln" data-n="1194">		free(sp-&gt;se_getty);</span>
+<span class="ln" data-n="1195">		free(sp-&gt;se_getty_argv);</span>
+<span class="ln" data-n="1196">	}</span>
+<span class="ln" data-n="1197">	(void)asprintf(&amp;sp-&gt;se_getty, &quot;%s %s&quot;, typ-&gt;ty_getty, typ-&gt;ty_name);</span>
+<span class="ln" data-n="1198">	if (!sp-&gt;se_getty)</span>
+<span class="ln" data-n="1199">		return 0;</span>
+<span class="ln" data-n="1200">	sp-&gt;se_getty_argv = construct_argv(sp-&gt;se_getty);</span>
+<span class="ln" data-n="1201">	if (sp-&gt;se_getty_argv == NULL) {</span>
+<span class="ln" data-n="1202">		warning(&quot;can't parse getty for port `%s'&quot;, sp-&gt;se_device);</span>
+<span class="ln" data-n="1203">		free(sp-&gt;se_getty);</span>
+<span class="ln" data-n="1204">		sp-&gt;se_getty = NULL;</span>
+<span class="ln" data-n="1205">		return 0;</span>
+<span class="ln" data-n="1206">	}</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">3</span>
+          <h3>직렬 회선이 글자를 내보내는 조건: devready 와 rs_write</h3>
+          <a class="read-where" href="#src=minix/drivers/tty/tty/arch/i386/rs232.c:99" title="소스 뷰어에서 열기"><code>minix/drivers/tty/tty/arch/i386/rs232.c</code> 99–100 ↗</a>
+          <span class="read-syms"><a href="#sym=devready"><code>devready</code></a><a href="#sym=txready"><code>txready</code></a></span>
+        </div>
+        <div class="read-text"><p>RS232 드라이버는 송신 전에 <code>devready</code> 를 검사한다. 이 매크로는 모뎀 상태 레지스터의 CTS 비트를 본다. v86 에뮬레이터의 UART 는 CTS·DSR·DCD 를 0 으로 두기 때문에, 그대로 두면 이 검사가 거짓이라 한 글자도 나오지 않는다. 사이트는 에뮬레이터 쪽에서 세 모뎀 선을 올려 이 문제를 피한다(<code>js/vm.js</code> 의 <code>afterCreate</code>, <code>docs/kit-issues.md</code>).</p><p><code>rs_write</code> 는 쓰기를 요청한 바이트를 RS232 드라이버의 출력 버퍼에 복사해 <code>rs_ostart</code> 를 부르는 함수고, UART 에 한 바이트씩 쓰는 쪽은 <code>out_int</code> 다(송신 가능, 즉 <code>txready</code> 일 때마다).</p></div>
+        <details class="read-excerpt" open>
+          <summary>원본 발췌 99–100 · 2줄</summary>
+          <pre class="code excerpt" data-src="minix/drivers/tty/tty/arch/i386/rs232.c" data-from="99" data-to="100"><code><span class="ln" data-n="99">#define devready(rs) ((my_inb(rs-&gt;modem_status_port) | rs-&gt;cts) &amp; MS_CTS)</span>
+<span class="ln" data-n="100"> </span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">4</span>
+          <h3>psinfo 의 한 줄을 만드는 pid_psinfo</h3>
+          <a class="read-where" href="#src=minix/fs/procfs/pid.c:43" title="소스 뷰어에서 열기"><code>minix/fs/procfs/pid.c</code> 43–170 ↗</a>
+          <span class="read-syms"><a href="#sym=pid_psinfo"><code>pid_psinfo</code></a></span>
+        </div>
+        <div class="read-text"><p><code>/proc/&lt;pid&gt;/psinfo</code> 의 첫 다섯 칸은 버전, 종류(T/U/S), 엔드포인트, 이름, 상태다. 예제 <code>lua_psinfo</code> 가 읽은 것이 바로 이 라인이다. 종류는 슬롯이 시스템 프로세스인지에 따라 갈리고, 상태는 커널의 <code>p_rts_flags</code> 와 PM·VFS 의 플래그로 정한다.</p></div>
+        <details class="read-excerpt" open>
+          <summary>원본 발췌 43–170 · 128줄</summary>
+          <pre class="code excerpt" data-src="minix/fs/procfs/pid.c" data-from="43" data-to="170"><code><span class="ln" data-n="43">static void pid_psinfo(int i)</span>
+<span class="ln" data-n="44">{</span>
+<span class="ln" data-n="45">	/* Print information used by ps(1) and top(1).</span>
+<span class="ln" data-n="46">	 */</span>
+<span class="ln" data-n="47">	int pi, task, state, type, p_state, f_state;</span>
+<span class="ln" data-n="48">	char name[PROC_NAME_LEN+1], *p;</span>
+<span class="ln" data-n="49">	struct vm_usage_info vui;</span>
+<span class="ln" data-n="50">	pid_t ppid;</span>
+<span class="ln" data-n="51"> </span>
+<span class="ln" data-n="52">	pi = i - NR_TASKS;</span>
+<span class="ln" data-n="53">	task = proc[i].p_nr &lt; 0;</span>
+<span class="ln" data-n="54"> </span>
+<span class="ln" data-n="55">	/* Get the name of the process. Spaces would mess up the format.. */</span>
+<span class="ln" data-n="56">	if (task || mproc[i].mp_name[0] == 0)</span>
+<span class="ln" data-n="57">		strncpy(name, proc[i].p_name, sizeof(name) - 1);</span>
+<span class="ln" data-n="58">	else</span>
+<span class="ln" data-n="59">		strncpy(name, mproc[pi].mp_name, sizeof(name) - 1);</span>
+<span class="ln" data-n="60">	name[sizeof(name) - 1] = 0;</span>
+<span class="ln" data-n="61">	if ((p = strchr(name, ' ')) != NULL)</span>
+<span class="ln" data-n="62">		p[0] = 0;</span>
+<span class="ln" data-n="63"> </span>
+<span class="ln" data-n="64">	/* Get the type of the process. */</span>
+<span class="ln" data-n="65">	if (task)</span>
+<span class="ln" data-n="66">		type = TYPE_TASK;</span>
+<span class="ln" data-n="67">	else if (mproc[i].mp_flags &amp; PRIV_PROC)</span>
+<span class="ln" data-n="68">		type = TYPE_SYSTEM;</span>
+<span class="ln" data-n="69">	else</span>
+<span class="ln" data-n="70">		type = TYPE_USER;</span>
+<span class="ln" data-n="71"> </span>
+<span class="ln" data-n="72">	/* Get the state of the process. */</span>
+<span class="ln" data-n="73">	if (!task) {</span>
+<span class="ln" data-n="74">		if (is_zombie(i))</span>
+<span class="ln" data-n="75">			state = STATE_ZOMBIE;	/* zombie */</span>
+<span class="ln" data-n="76">		else if (mproc[pi].mp_flags &amp; TRACE_STOPPED)</span>
+<span class="ln" data-n="77">			state = STATE_STOP;	/* stopped (traced) */</span>
+<span class="ln" data-n="78">		else if (proc[i].p_rts_flags == 0)</span>
+<span class="ln" data-n="79">			state = STATE_RUN;	/* in run-queue */</span>
+<span class="ln" data-n="80">		else if (fp_is_blocked(&amp;fproc[pi]) ||</span>
+<span class="ln" data-n="81">		(mproc[pi].mp_flags &amp; (WAITING | SIGSUSPENDED)))</span>
+<span class="ln" data-n="82">			state = STATE_SLEEP;	/* sleeping */</span>
+<span class="ln" data-n="83">		else</span>
+<span class="ln" data-n="84">			state = STATE_WAIT;	/* waiting */</span>
+<span class="ln" data-n="85">	} else {</span>
+<span class="ln" data-n="86">		if (proc[i].p_rts_flags == 0)</span>
+<span class="ln" data-n="87">			state = STATE_RUN;	/* in run-queue */</span>
+<span class="ln" data-n="88">		else</span>
+<span class="ln" data-n="89">			state = STATE_WAIT;	/* other i.e. waiting */</span>
+<span class="ln" data-n="90">	}</span>
+<span class="ln" data-n="91"> </span>
+<span class="ln" data-n="92">	/* We assume that even if a process has become a zombie, its kernel</span>
+<span class="ln" data-n="93">	 * proc entry still contains the old (but valid) information. Currently</span>
+<span class="ln" data-n="94">	 * this is true, but in the future we may have to filter some fields.</span>
+<span class="ln" data-n="95">	 */</span>
+<span class="ln" data-n="96">	buf_printf(&quot;%d %c %d %s %c %d %d %lu %lu %lu %lu&quot;,</span>
+<span class="ln" data-n="97">		PSINFO_VERSION,			/* information version */</span>
+<span class="ln" data-n="98">		type,				/* process type */</span>
+<span class="ln" data-n="99">		(int) proc[i].p_endpoint,	/* process endpoint */</span>
+<span class="ln" data-n="100">		name,				/* process name */</span>
+<span class="ln" data-n="101">		state,				/* process state letter */</span>
+<span class="ln" data-n="102">		(int) P_BLOCKEDON(&amp;proc[i]),	/* endpt blocked on, or NONE */</span>
+<span class="ln" data-n="103">		(int) proc[i].p_priority,	/* process priority */</span>
+<span class="ln" data-n="104">		(long) proc[i].p_user_time,	/* user time */</span>
+<span class="ln" data-n="105">		(long) proc[i].p_sys_time,	/* system time */</span>
+<span class="ln" data-n="106">		ex64hi(proc[i].p_cycles),	/* execution cycles */</span>
+<span class="ln" data-n="107">		ex64lo(proc[i].p_cycles)</span>
+<span class="ln" data-n="108">	);</span>
+<span class="ln" data-n="109"> </span>
+<span class="ln" data-n="110">	memset(&amp;vui, 0, sizeof(vui));</span>
+<span class="ln" data-n="111"> </span>
+<span class="ln" data-n="112">	if (!is_zombie(i)) {</span>
+<span class="ln" data-n="113">		/* We don't care if this fails.  */</span>
+<span class="ln" data-n="114">		(void) vm_info_usage(proc[i].p_endpoint, &amp;vui);</span>
+<span class="ln" data-n="115">	}</span>
+<span class="ln" data-n="116"> </span>
+<span class="ln" data-n="117">	/* If the process is not a kernel task, we add some extra info. */</span>
+<span class="ln" data-n="118">	if (!task) {</span>
+<span class="ln" data-n="119">		if (mproc[pi].mp_flags &amp; WAITING)</span>
+<span class="ln" data-n="120">			p_state = PSTATE_WAITING;</span>
+<span class="ln" data-n="121">		else if (mproc[pi].mp_flags &amp; SIGSUSPENDED)</span>
+<span class="ln" data-n="122">			p_state = PSTATE_SIGSUSP;</span>
+<span class="ln" data-n="123">		else</span>
+<span class="ln" data-n="124">			p_state = '-';</span>
+<span class="ln" data-n="125"> </span>
+<span class="ln" data-n="126">		if (mproc[pi].mp_parent == pi)</span>
+<span class="ln" data-n="127">			ppid = NO_PID;</span>
+<span class="ln" data-n="128">		else</span>
+<span class="ln" data-n="129">			ppid = mproc[mproc[pi].mp_parent].mp_pid;</span>
+<span class="ln" data-n="130"> </span>
+<span class="ln" data-n="131">		switch (fproc[pi].fp_blocked_on) {</span>
+<span class="ln" data-n="132">		case FP_BLOCKED_ON_NONE:	f_state = FSTATE_NONE; break;</span>
+<span class="ln" data-n="133">		case FP_BLOCKED_ON_PIPE:	f_state = FSTATE_PIPE; break;</span>
+<span class="ln" data-n="134">		case FP_BLOCKED_ON_LOCK:	f_state = FSTATE_LOCK; break;</span>
+<span class="ln" data-n="135">		case FP_BLOCKED_ON_POPEN:	f_state = FSTATE_POPEN; break;</span>
+<span class="ln" data-n="136">		case FP_BLOCKED_ON_SELECT:	f_state = FSTATE_SELECT; break;</span>
+<span class="ln" data-n="137">		case FP_BLOCKED_ON_OTHER:	f_state = FSTATE_TASK; break;</span>
+<span class="ln" data-n="138">		default:			f_state = FSTATE_UNKNOWN;</span>
+<span class="ln" data-n="139">		}</span>
+<span class="ln" data-n="140"> </span>
+<span class="ln" data-n="141">		buf_printf(&quot; %lu %lu %lu %c %d %u %u %u %d %c %d %u&quot;,</span>
+<span class="ln" data-n="142">			vui.vui_total,			/* total memory */</span>
+<span class="ln" data-n="143">			vui.vui_common,			/* common memory */</span>
+<span class="ln" data-n="144">			vui.vui_shared,			/* shared memory */</span>
+<span class="ln" data-n="145">			p_state,			/* sleep state */</span>
+<span class="ln" data-n="146">			ppid,				/* parent PID */</span>
+<span class="ln" data-n="147">			mproc[pi].mp_realuid,		/* real UID */</span>
+<span class="ln" data-n="148">			mproc[pi].mp_effuid,		/* effective UID */</span>
+<span class="ln" data-n="149">			mproc[pi].mp_procgrp,		/* process group */</span>
+<span class="ln" data-n="150">			mproc[pi].mp_nice,		/* nice value */</span>
+<span class="ln" data-n="151">			f_state,			/* VFS block state */</span>
+<span class="ln" data-n="152">			(int) (fproc[pi].fp_blocked_on == FP_BLOCKED_ON_OTHER)</span>
+<span class="ln" data-n="153">				? fproc[pi].fp_task : NONE, /* block proc */</span>
+<span class="ln" data-n="154">			fproc[pi].fp_tty		/* controlling tty */</span>
+<span class="ln" data-n="155">		);</span>
+<span class="ln" data-n="156">	}</span>
+<span class="ln" data-n="157"> </span>
+<span class="ln" data-n="158">	/* always add kernel cycles */</span>
+<span class="ln" data-n="159">	buf_printf(&quot; %lu %lu %lu %lu&quot;,</span>
+<span class="ln" data-n="160">		ex64hi(proc[i].p_kipc_cycles),</span>
+<span class="ln" data-n="161">		ex64lo(proc[i].p_kipc_cycles),</span>
+<span class="ln" data-n="162">		ex64hi(proc[i].p_kcall_cycles),</span>
+<span class="ln" data-n="163">		ex64lo(proc[i].p_kcall_cycles));</span>
+<span class="ln" data-n="164"> </span>
+<span class="ln" data-n="165">	/* add total memory for tasks at the end */</span>
+<span class="ln" data-n="166">	if(task) buf_printf(&quot; %lu&quot;, vui.vui_total);</span>
+<span class="ln" data-n="167"> </span>
+<span class="ln" data-n="168">	/* Newline at the end of the file. */</span>
+<span class="ln" data-n="169">	buf_printf(&quot;\n&quot;);</span>
+<span class="ln" data-n="170">}</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">5</span>
+          <h3>커널 쪽 입구: kernel_call</h3>
+          <a class="read-where" href="#src=minix/kernel/system.c:136" title="소스 뷰어에서 열기"><code>minix/kernel/system.c</code> 136–163 ↗</a>
+          <span class="read-syms"><a href="#sym=kernel_call"><code>kernel_call</code></a></span>
+        </div>
+        <div class="read-text"><p>서버나 드라이버가 커널 기능을 쓸 때는 <code>_kernel_call</code>(lib/libsys) 으로 SYSTEM 태스크에 메시지를 보낸다. 커널은 <code>kernel_call</code> 에서 사용자 공간의 메시지를 복사해 오고, 보낸 주체의 엔드포인트를 <code>m_source</code> 에 강제로 넣는다. 보낸이를 스스로 밝힐 수 없게 하는 것이다. 그 다음 <code>kernel_call_dispatch</code> 가 번호에 따라 처리 함수를 고른다.</p></div>
+        <details class="read-excerpt" open>
+          <summary>원본 발췌 136–163 · 28줄</summary>
+          <pre class="code excerpt" data-src="minix/kernel/system.c" data-from="136" data-to="163"><code><span class="ln" data-n="136">void kernel_call(message *m_user, struct proc * caller)</span>
+<span class="ln" data-n="137">{</span>
+<span class="ln" data-n="138">  int result = OK;</span>
+<span class="ln" data-n="139">  message msg;</span>
+<span class="ln" data-n="140"> </span>
+<span class="ln" data-n="141">  caller-&gt;p_delivermsg_vir = (vir_bytes) m_user;</span>
+<span class="ln" data-n="142">  /*</span>
+<span class="ln" data-n="143">   * the ldt and cr3 of the caller process is loaded because it just've trapped</span>
+<span class="ln" data-n="144">   * into the kernel or was already set in switch_to_user() before we resume</span>
+<span class="ln" data-n="145">   * execution of an interrupted kernel call</span>
+<span class="ln" data-n="146">   */</span>
+<span class="ln" data-n="147">  if (copy_msg_from_user(m_user, &amp;msg) == 0) {</span>
+<span class="ln" data-n="148">	  msg.m_source = caller-&gt;p_endpoint;</span>
+<span class="ln" data-n="149">	  result = kernel_call_dispatch(caller, &amp;msg);</span>
+<span class="ln" data-n="150">  }</span>
+<span class="ln" data-n="151">  else {</span>
+<span class="ln" data-n="152">	  printf(&quot;WARNING wrong user pointer 0x%08x from process %s / %d\n&quot;,</span>
+<span class="ln" data-n="153">			  m_user, caller-&gt;p_name, caller-&gt;p_endpoint);</span>
+<span class="ln" data-n="154">	  cause_sig(proc_nr(caller), SIGSEGV);</span>
+<span class="ln" data-n="155">	  return;</span>
+<span class="ln" data-n="156">  }</span>
+<span class="ln" data-n="157"> </span>
+<span class="ln" data-n="158">  </span>
+<span class="ln" data-n="159">  /* remember who invoked the kcall so we can bill it its time */</span>
+<span class="ln" data-n="160">  kbill_kcall = caller;</span>
+<span class="ln" data-n="161"> </span>
+<span class="ln" data-n="162">  kernel_call_finish(caller, &amp;msg, result);</span>
+<span class="ln" data-n="163">}</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">6</span>
+          <h3>ps -ax 의 앞부분은 부팅 이미지다: kmain</h3>
+          <a class="read-where" href="#src=minix/kernel/main.c:149" title="소스 뷰어에서 열기"><code>minix/kernel/main.c</code> 149–165 ↗</a>
+          <span class="read-syms"><a href="#sym=kmain"><code>kmain</code></a></span>
+        </div>
+        <div class="read-text"><p><code>ps -ax</code> 맨 위의 커널 태스크와 작은 번호의 서버(pm·vfs·rs·ds·…)는 <code>/etc/rc</code> 가 시작한 것이 아니다. 커널이 자체 안에 둔 <code>image</code> 표대로 <em>프로세스 표를 미리 채워</em> 둔 것이다. <code>kmain</code> 은 커널 안의 <code>image</code> 표를 <code>kinfo</code> 로 복사해 두고, <code>cstart</code>·<code>proc_init</code> 으로 프로세스 표를 만든 다음, <strong>모듈 개수가 기대값과 다르면 패닉</strong>한다. 이어지는 <code>for</code> 문이 <code>NR_BOOT_PROCS</code> 개의 이미지 항목마다 프로세스 표 칸을 하나씩 잡는다. 부팅할 때 보이는 <em>WARNING: 1 module failed to load</em> 는 부트 모니터 쪽 경고이고, 커널의 이 검사는 통과해야 부팅이 계속된다.</p></div>
+        <details class="read-excerpt" open>
+          <summary>원본 발췌 149–165 · 17줄</summary>
+          <pre class="code excerpt" data-src="minix/kernel/main.c" data-from="149" data-to="165"><code><span class="ln" data-n="149">  assert(sizeof(kinfo.boot_procs) == sizeof(image));</span>
+<span class="ln" data-n="150">  memcpy(kinfo.boot_procs, image, sizeof(kinfo.boot_procs));</span>
+<span class="ln" data-n="151"> </span>
+<span class="ln" data-n="152">  cstart();</span>
+<span class="ln" data-n="153"> </span>
+<span class="ln" data-n="154">  BKL_LOCK();</span>
+<span class="ln" data-n="155"> </span>
+<span class="ln" data-n="156">   DEBUGEXTRA((&quot;main()\n&quot;));</span>
+<span class="ln" data-n="157"> </span>
+<span class="ln" data-n="158">   proc_init();</span>
+<span class="ln" data-n="159"> </span>
+<span class="ln" data-n="160">   if(NR_BOOT_MODULES != kinfo.mbi.mi_mods_count)</span>
+<span class="ln" data-n="161">   	panic(&quot;expecting %d boot processes/modules, found %d&quot;,</span>
+<span class="ln" data-n="162">		NR_BOOT_MODULES, kinfo.mbi.mi_mods_count);</span>
+<span class="ln" data-n="163"> </span>
+<span class="ln" data-n="164">  /* Set up proc table entries for processes in boot image. */</span>
+<span class="ln" data-n="165">  for (i=0; i &lt; NR_BOOT_PROCS; ++i) {</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">7</span>
+          <h3>init 가 /etc/rc 를 실행하는 순간</h3>
+          <a class="read-where" href="#src=sbin/init/init.c:883" title="소스 뷰어에서 열기"><code>sbin/init/init.c</code> 883–920 ↗</a>
+          <span class="read-syms"><a href="#sym=runetcrc"><code>runetcrc</code></a></span>
+        </div>
+        <div class="read-text"><p>사용자 공간 <code>init</code>(<code>ps</code> 의 PID 1) 는 자식을 하나 만들어 <code>sh /etc/rc autoboot</code> 를 콘솔에서 실행한다. 그 rc 가 서비스·데몬을 올리고 끝나면, init 는 비로소 <code>/etc/ttys</code> 의 회선마다 <code>start_getty</code> 를 부른다. 즉 이 터미널의 셸은 rc 가 끝난 뒤에 열린다. MINIX 3 의 사용자 공간 init 는 재생 서버 RS(<code>ps</code> 의 <code>4 rs</code>) 와 다른 별개의 프로그램이다.</p></div>
+        <details class="read-excerpt">
+          <summary>원본 발췌 883–920 · 38줄</summary>
+          <pre class="code excerpt" data-src="sbin/init/init.c" data-from="883" data-to="920"><code><span class="ln" data-n="883">static state_func_t</span>
+<span class="ln" data-n="884">runetcrc(int trychroot)</span>
+<span class="ln" data-n="885">{</span>
+<span class="ln" data-n="886">	pid_t pid, wpid;</span>
+<span class="ln" data-n="887">	int status;</span>
+<span class="ln" data-n="888">	const char *argv[4];</span>
+<span class="ln" data-n="889">	struct sigaction sa;</span>
+<span class="ln" data-n="890"> </span>
+<span class="ln" data-n="891">	switch ((pid = fork())) {</span>
+<span class="ln" data-n="892">	case 0:</span>
+<span class="ln" data-n="893">		(void)sigemptyset(&amp;sa.sa_mask);</span>
+<span class="ln" data-n="894">		sa.sa_flags = 0;</span>
+<span class="ln" data-n="895">		sa.sa_handler = SIG_IGN;</span>
+<span class="ln" data-n="896">		(void)sigaction(SIGTSTP, &amp;sa, NULL);</span>
+<span class="ln" data-n="897">		(void)sigaction(SIGHUP, &amp;sa, NULL);</span>
+<span class="ln" data-n="898"> </span>
+<span class="ln" data-n="899">		setctty(_PATH_CONSOLE);</span>
+<span class="ln" data-n="900"> </span>
+<span class="ln" data-n="901">		argv[0] = &quot;sh&quot;;</span>
+<span class="ln" data-n="902">		argv[1] = _PATH_RUNCOM;</span>
+<span class="ln" data-n="903">		argv[2] = (runcom_mode == AUTOBOOT ? &quot;autoboot&quot; : 0);</span>
+<span class="ln" data-n="904">		argv[3] = 0;</span>
+<span class="ln" data-n="905"> </span>
+<span class="ln" data-n="906">		(void)sigprocmask(SIG_SETMASK, &amp;sa.sa_mask, NULL);</span>
+<span class="ln" data-n="907"> </span>
+<span class="ln" data-n="908">#ifdef CHROOT</span>
+<span class="ln" data-n="909">		if (trychroot)</span>
+<span class="ln" data-n="910">			if (chroot(rootdir) != 0) {</span>
+<span class="ln" data-n="911">				warning(&quot;failed to chroot to `%s': %m&quot;,</span>
+<span class="ln" data-n="912">				    rootdir);</span>
+<span class="ln" data-n="913">				_exit(4); 	/* force single user mode */</span>
+<span class="ln" data-n="914">			}</span>
+<span class="ln" data-n="915">#endif /* CHROOT */</span>
+<span class="ln" data-n="916"> </span>
+<span class="ln" data-n="917">		(void)execv(INIT_BSHELL, __UNCONST(argv));</span>
+<span class="ln" data-n="918">		stall(&quot;can't exec `%s' for `%s': %m&quot;, INIT_BSHELL, _PATH_RUNCOM);</span>
+<span class="ln" data-n="919">		_exit(5);	/* force single user mode */</span>
+<span class="ln" data-n="920">		/*NOTREACHED*/</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">8</span>
+          <h3>RS 의 서버 루프</h3>
+          <a class="read-where" href="#src=minix/servers/rs/main.c:34" title="소스 뷰어에서 열기"><code>minix/servers/rs/main.c</code> 34–84 ↗</a>
+          <span class="read-syms"><a href="#sym=main"><code>main</code></a></span>
+        </div>
+        <div class="read-text"><p><code>/service/…</code> 로 보이는 드라이버들은 재생 서버 RS 가 시작했다. RS 의 <code>main</code> 은 <code>sef_local_startup</code> 으로 스스로를 초기화한 뒤 <code>while (TRUE)</code> 안에서 <code>get_work</code> 로 요청을 기다린다. 서버란 이처럼 <em>메시지를 기다리고·처리하고·응답하는 무한 루프</em>다. 알림(notify)은 CLOCK 에서 오는 <code>do_period</code> 와 서비스의 하트비트 두 가지다.</p></div>
+        <details class="read-excerpt" open>
+          <summary>원본 발췌 34–84 · 51줄</summary>
+          <pre class="code excerpt" data-src="minix/servers/rs/main.c" data-from="34" data-to="84"><code><span class="ln" data-n="34">int main(void)</span>
+<span class="ln" data-n="35">{</span>
+<span class="ln" data-n="36">/* This is the main routine of this service. The main loop consists of </span>
+<span class="ln" data-n="37"> * three major activities: getting new work, processing the work, and</span>
+<span class="ln" data-n="38"> * sending the reply. The loop never terminates, unless a panic occurs.</span>
+<span class="ln" data-n="39"> */</span>
+<span class="ln" data-n="40">  message m;					/* request message */</span>
+<span class="ln" data-n="41">  int ipc_status;				/* status code */</span>
+<span class="ln" data-n="42">  int call_nr, who_e,who_p;			/* call number and caller */</span>
+<span class="ln" data-n="43">  int result;                 			/* result to return */</span>
+<span class="ln" data-n="44">  int s;</span>
+<span class="ln" data-n="45"> </span>
+<span class="ln" data-n="46">  /* SEF local startup. */</span>
+<span class="ln" data-n="47">  sef_local_startup();</span>
+<span class="ln" data-n="48">  </span>
+<span class="ln" data-n="49">  if (OK != (s=sys_getmachine(&amp;machine)))</span>
+<span class="ln" data-n="50">	  panic(&quot;couldn't get machine info: %d&quot;, s);</span>
+<span class="ln" data-n="51"> </span>
+<span class="ln" data-n="52">  if (OK != (s=sys_getkinfo(&amp;kinfo)))</span>
+<span class="ln" data-n="53">	  panic(&quot;couldn't get kernel kinfo: %d&quot;, s);</span>
+<span class="ln" data-n="54"> </span>
+<span class="ln" data-n="55">  /* Main loop - get work and do it, forever. */         </span>
+<span class="ln" data-n="56">  while (TRUE) {              </span>
+<span class="ln" data-n="57"> </span>
+<span class="ln" data-n="58">      /* Wait for request message. */</span>
+<span class="ln" data-n="59">      get_work(&amp;m, &amp;ipc_status);</span>
+<span class="ln" data-n="60">      who_e = m.m_source;</span>
+<span class="ln" data-n="61">      if(rs_isokendpt(who_e, &amp;who_p) != OK) {</span>
+<span class="ln" data-n="62">          panic(&quot;message from bogus source: %d&quot;, who_e);</span>
+<span class="ln" data-n="63">      }</span>
+<span class="ln" data-n="64"> </span>
+<span class="ln" data-n="65">      call_nr = m.m_type;</span>
+<span class="ln" data-n="66"> </span>
+<span class="ln" data-n="67">      /* Now determine what to do.  Four types of requests are expected:</span>
+<span class="ln" data-n="68">       * - Heartbeat messages (notifications from registered system services)</span>
+<span class="ln" data-n="69">       * - System notifications (synchronous alarm)</span>
+<span class="ln" data-n="70">       * - User requests (control messages to manage system services)</span>
+<span class="ln" data-n="71">       * - Ready messages (reply messages from registered services)</span>
+<span class="ln" data-n="72">       */</span>
+<span class="ln" data-n="73"> </span>
+<span class="ln" data-n="74">      /* Notification messages are control messages and do not need a reply.</span>
+<span class="ln" data-n="75">       * These include heartbeat messages and system notifications.</span>
+<span class="ln" data-n="76">       */</span>
+<span class="ln" data-n="77">      if (is_ipc_notify(ipc_status)) {</span>
+<span class="ln" data-n="78">          switch (who_p) {</span>
+<span class="ln" data-n="79">          case CLOCK:</span>
+<span class="ln" data-n="80">	      do_period(&amp;m);			/* check services status */</span>
+<span class="ln" data-n="81">	      continue;</span>
+<span class="ln" data-n="82">	  default:				/* heartbeat notification */</span>
+<span class="ln" data-n="83">	      if (rproc_ptr[who_p] != NULL) {	/* mark heartbeat time */ </span>
+<span class="ln" data-n="84">		  rproc_ptr[who_p]-&gt;r_alive_tm = m.m_notify.timestamp;</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">9</span>
+          <h3>서버를 다시 살리는 코드: do_period 와 restart_service</h3>
+          <a class="read-where" href="#src=minix/servers/rs/manager.c:1139" title="소스 뷰어에서 열기"><code>minix/servers/rs/manager.c</code> 1139–1191 ↗</a>
+          <span class="read-syms"><a href="#sym=restart_service"><code>restart_service</code></a></span>
+        </div>
+        <div class="read-text"><p>재생 서버(RS, <code>ps</code> 의 <code>rs</code>) 는 주기적으로 <code>do_period</code> 를 받아 각 서비스를 검사한다. 하트비트 답이 늦으면 <code>crash_service</code> 로 죽은 것으로 취급하고, <code>r_backoff</code> 카운트가 0 이 되면 <code>restart_service</code> 를 부른다. 재시작은 복제본을 만들고(<code>clone_service</code>), 교대하고(<code>update_service</code>), 복제본을 <code>SEF_INIT_RESTART</code> 로 시작하는 세 단계다.</p><p><strong>검증 범위:</strong> 이 장은 코드를 읽기만 한다. 게스트에서 <code>kill -9</code> 로 드라이버를 죽이거나 <code>service restart random</code> 을 시도했을 때 PID 가 바뀌는 것은 관찰하지 못했다(후자는 <em>Device busy</em> 를 돌려주었다). 자가 치유를 실제로 겪는 예제는 따로 검증한 뒤 추가해야 한다.</p></div>
+        <details class="read-excerpt" open>
+          <summary>원본 발췌 1139–1191 · 53줄</summary>
+          <pre class="code excerpt" data-src="minix/servers/rs/manager.c" data-from="1139" data-to="1191"><code><span class="ln" data-n="1139">void restart_service(struct rproc *rp)</span>
+<span class="ln" data-n="1140">{</span>
+<span class="ln" data-n="1141">/* Restart service via a recovery script or directly. */</span>
+<span class="ln" data-n="1142">  struct rproc *replica_rp;</span>
+<span class="ln" data-n="1143">  int r;</span>
+<span class="ln" data-n="1144"> </span>
+<span class="ln" data-n="1145">  /* See if a late reply has to be sent. */</span>
+<span class="ln" data-n="1146">  late_reply(rp, OK);</span>
+<span class="ln" data-n="1147"> </span>
+<span class="ln" data-n="1148">  /* This hack disables restarting of file servers, which at the moment always</span>
+<span class="ln" data-n="1149">   * cause VFS to hang indefinitely. As soon as VFS no longer blocks on calls</span>
+<span class="ln" data-n="1150">   * to file servers, this exception can be removed again.</span>
+<span class="ln" data-n="1151">   */</span>
+<span class="ln" data-n="1152">  if (!strncmp(rp-&gt;r_pub-&gt;label, &quot;fs_&quot;, 3)) {</span>
+<span class="ln" data-n="1153">      kill_service(rp, &quot;file servers cannot be restarted yet&quot;, ENOSYS);</span>
+<span class="ln" data-n="1154">      return;</span>
+<span class="ln" data-n="1155">  }</span>
+<span class="ln" data-n="1156"> </span>
+<span class="ln" data-n="1157">  /* Run a recovery script if available. */</span>
+<span class="ln" data-n="1158">  if (rp-&gt;r_script[0] != '\0') {</span>
+<span class="ln" data-n="1159">      run_script(rp);</span>
+<span class="ln" data-n="1160">      return;</span>
+<span class="ln" data-n="1161">  }</span>
+<span class="ln" data-n="1162"> </span>
+<span class="ln" data-n="1163">  /* Restart directly. We need a replica if not already available. */</span>
+<span class="ln" data-n="1164">  if(rp-&gt;r_next_rp == NULL) {</span>
+<span class="ln" data-n="1165">      /* Create the replica. */</span>
+<span class="ln" data-n="1166">      r = clone_service(rp, RST_SYS_PROC);</span>
+<span class="ln" data-n="1167">      if(r != OK) {</span>
+<span class="ln" data-n="1168">          kill_service(rp, &quot;unable to clone service&quot;, r);</span>
+<span class="ln" data-n="1169">          return;</span>
+<span class="ln" data-n="1170">      }</span>
+<span class="ln" data-n="1171">  }</span>
+<span class="ln" data-n="1172">  replica_rp = rp-&gt;r_next_rp;</span>
+<span class="ln" data-n="1173"> </span>
+<span class="ln" data-n="1174">  /* Update the service into the replica. */</span>
+<span class="ln" data-n="1175">  r = update_service(&amp;rp, &amp;replica_rp, RS_SWAP);</span>
+<span class="ln" data-n="1176">  if(r != OK) {</span>
+<span class="ln" data-n="1177">      kill_service(rp, &quot;unable to update into new replica&quot;, r);</span>
+<span class="ln" data-n="1178">      return;</span>
+<span class="ln" data-n="1179">  }</span>
+<span class="ln" data-n="1180"> </span>
+<span class="ln" data-n="1181">  /* Let the new replica run. */</span>
+<span class="ln" data-n="1182">  r = run_service(replica_rp, SEF_INIT_RESTART);</span>
+<span class="ln" data-n="1183">  if(r != OK) {</span>
+<span class="ln" data-n="1184">      kill_service(rp, &quot;unable to let the replica run&quot;, r);</span>
+<span class="ln" data-n="1185">      return;</span>
+<span class="ln" data-n="1186">  }</span>
+<span class="ln" data-n="1187"> </span>
+<span class="ln" data-n="1188">  if(rs_verbose)</span>
+<span class="ln" data-n="1189">      printf(&quot;RS: %s restarted into %s\n&quot;,</span>
+<span class="ln" data-n="1190">          srv_to_string(rp), srv_to_string(replica_rp));</span>
+<span class="ln" data-n="1191">}</span></code></pre>
+        </details>
+      </article>
+      <article class="read">
+        <div class="read-head">
+          <span class="read-n">10</span>
+          <h3>do_period — RS 가 서비스 상태를 검사하는 주기</h3>
+          <a class="read-where" href="#src=minix/servers/rs/request.c:728" title="소스 뷰어에서 열기"><code>minix/servers/rs/request.c</code> 728–821 ↗</a>
+          <span class="read-syms"><a href="#sym=do_period"><code>do_period</code></a></span>
+        </div>
+        <div class="read-text"><p>RS 의 main 루프는 CLOCK 에서 오는 알림을 <code>do_period</code> 로 넘긴다(<code>servers/rs/main.c</code> 의 <code>case CLOCK:</code>). 이 함수는 모든 슬롯을 돌며 뒤로 물러난 재시작, 멈춘 서비스, 늦은 하트비트를 처리한 뒤 다음 알람을 맞춘다.</p></div>
+        <details class="read-excerpt">
+          <summary>원본 발췌 728–821 · 94줄</summary>
+          <pre class="code excerpt" data-src="minix/servers/rs/request.c" data-from="728" data-to="821"><code><span class="ln" data-n="728">void do_period(m_ptr)</span>
+<span class="ln" data-n="729">message *m_ptr;</span>
+<span class="ln" data-n="730">{</span>
+<span class="ln" data-n="731">  register struct rproc *rp;</span>
+<span class="ln" data-n="732">  register struct rprocpub *rpub;</span>
+<span class="ln" data-n="733">  clock_t now = m_ptr-&gt;m_notify.timestamp;</span>
+<span class="ln" data-n="734">  int s;</span>
+<span class="ln" data-n="735">  long period;</span>
+<span class="ln" data-n="736"> </span>
+<span class="ln" data-n="737">  /* If an update is in progress, check its status. */</span>
+<span class="ln" data-n="738">  if(rupdate.flags &amp; RS_UPDATING) {</span>
+<span class="ln" data-n="739">      update_period(m_ptr);</span>
+<span class="ln" data-n="740">  }</span>
+<span class="ln" data-n="741"> </span>
+<span class="ln" data-n="742">  /* Search system services table. Only check slots that are in use and not</span>
+<span class="ln" data-n="743">   * updating.</span>
+<span class="ln" data-n="744">   */</span>
+<span class="ln" data-n="745">  for (rp=BEG_RPROC_ADDR; rp&lt;END_RPROC_ADDR; rp++) {</span>
+<span class="ln" data-n="746">      rpub = rp-&gt;r_pub;</span>
+<span class="ln" data-n="747">      if ((rp-&gt;r_flags &amp; RS_ACTIVE) &amp;&amp; !(rp-&gt;r_flags &amp; RS_UPDATING)) {</span>
+<span class="ln" data-n="748"> </span>
+<span class="ln" data-n="749">          /* Compute period. */</span>
+<span class="ln" data-n="750">          period = rp-&gt;r_period;</span>
+<span class="ln" data-n="751">          if(rp-&gt;r_flags &amp; RS_INITIALIZING) {</span>
+<span class="ln" data-n="752">              period = RS_INIT_T;</span>
+<span class="ln" data-n="753">          }</span>
+<span class="ln" data-n="754"> </span>
+<span class="ln" data-n="755">          /* If the service is to be revived (because it repeatedly exited, </span>
+<span class="ln" data-n="756">	   * and was not directly restarted), the binary backoff field is  </span>
+<span class="ln" data-n="757">	   * greater than zero. </span>
+<span class="ln" data-n="758">	   */</span>
+<span class="ln" data-n="759">	  if (rp-&gt;r_backoff &gt; 0) {</span>
+<span class="ln" data-n="760">              rp-&gt;r_backoff -= 1;</span>
+<span class="ln" data-n="761">	      if (rp-&gt;r_backoff == 0) {</span>
+<span class="ln" data-n="762">		  restart_service(rp);</span>
+<span class="ln" data-n="763">	      }</span>
+<span class="ln" data-n="764">	  }</span>
+<span class="ln" data-n="765"> </span>
+<span class="ln" data-n="766">	  /* If the service was signaled with a SIGTERM and fails to respond,</span>
+<span class="ln" data-n="767">	   * kill the system service with a SIGKILL signal.</span>
+<span class="ln" data-n="768">	   */</span>
+<span class="ln" data-n="769">	  else if (rp-&gt;r_stop_tm &gt; 0 &amp;&amp; now - rp-&gt;r_stop_tm &gt; 2*RS_DELTA_T</span>
+<span class="ln" data-n="770">	   &amp;&amp; rp-&gt;r_pid &gt; 0) {</span>
+<span class="ln" data-n="771">              rp-&gt;r_stop_tm = 0;</span>
+<span class="ln" data-n="772">              crash_service(rp); /* simulate crash */</span>
+<span class="ln" data-n="773">	  }</span>
+<span class="ln" data-n="774"> </span>
+<span class="ln" data-n="775">	  /* There seems to be no special conditions. If the service has a </span>
+<span class="ln" data-n="776">	   * period assigned check its status. </span>
+<span class="ln" data-n="777">	   */</span>
+<span class="ln" data-n="778">	  else if (period &gt; 0) {</span>
+<span class="ln" data-n="779"> </span>
+<span class="ln" data-n="780">	      /* Check if an answer to a status request is still pending. If </span>
+<span class="ln" data-n="781">	       * the service didn't respond within time, kill it to simulate </span>
+<span class="ln" data-n="782">	       * a crash. The failure will be detected and the service will </span>
+<span class="ln" data-n="783">	       * be restarted automatically. Give the service a free pass if</span>
+<span class="ln" data-n="784">	       * somebody is initializing. There may be some weird dependencies</span>
+<span class="ln" data-n="785">	       * if another service is, for example, restarting at the same</span>
+<span class="ln" data-n="786">	       * time.</span>
+<span class="ln" data-n="787">	       */</span>
+<span class="ln" data-n="788">              if (rp-&gt;r_alive_tm &lt; rp-&gt;r_check_tm) { </span>
+<span class="ln" data-n="789">	          if (now - rp-&gt;r_alive_tm &gt; 2*period &amp;&amp;</span>
+<span class="ln" data-n="790">		      rp-&gt;r_pid &gt; 0 &amp;&amp; !(rp-&gt;r_flags &amp; RS_NOPINGREPLY)) { </span>
+<span class="ln" data-n="791">		      if(rs_verbose)</span>
+<span class="ln" data-n="792">                           printf(&quot;RS: %s reported late\n&quot;, srv_to_string(rp)); </span>
+<span class="ln" data-n="793">		      if(lookup_slot_by_flags(RS_INITIALIZING)) {</span>
+<span class="ln" data-n="794">                           /* Skip for now. */</span>
+<span class="ln" data-n="795">                           if(rs_verbose)</span>
+<span class="ln" data-n="796">                               printf(&quot;RS: %s gets a free pass\n&quot;,</span>
+<span class="ln" data-n="797">                                   srv_to_string(rp)); </span>
+<span class="ln" data-n="798">                           rp-&gt;r_alive_tm = now;</span>
+<span class="ln" data-n="799">                           rp-&gt;r_check_tm = now+1;</span>
+<span class="ln" data-n="800">                           continue;</span>
+<span class="ln" data-n="801">		      }</span>
+<span class="ln" data-n="802">		      rp-&gt;r_flags |= RS_NOPINGREPLY;</span>
+<span class="ln" data-n="803">                      crash_service(rp); /* simulate crash */</span>
+<span class="ln" data-n="804">		  }</span>
+<span class="ln" data-n="805">	      }</span>
+<span class="ln" data-n="806"> </span>
+<span class="ln" data-n="807">	      /* No answer pending. Check if a period expired since the last</span>
+<span class="ln" data-n="808">	       * check and, if so request the system service's status.</span>
+<span class="ln" data-n="809">	       */</span>
+<span class="ln" data-n="810">	      else if (now - rp-&gt;r_check_tm &gt; rp-&gt;r_period) {</span>
+<span class="ln" data-n="811">  		  ipc_notify(rpub-&gt;endpoint);		/* request status */</span>
+<span class="ln" data-n="812">		  rp-&gt;r_check_tm = now;			/* mark time */</span>
+<span class="ln" data-n="813">              }</span>
+<span class="ln" data-n="814">          }</span>
+<span class="ln" data-n="815">      }</span>
+<span class="ln" data-n="816">  }</span>
+<span class="ln" data-n="817"> </span>
+<span class="ln" data-n="818">  /* Reschedule a synchronous alarm for the next period. */</span>
+<span class="ln" data-n="819">  if (OK != (s=sys_setalarm(RS_DELTA_T, 0)))</span>
+<span class="ln" data-n="820">      panic(&quot;couldn't set alarm: %d&quot;, s);</span>
+<span class="ln" data-n="821">}</span></code></pre>
+        </details>
+      </article>
+    </section>
+    <article class="notes" id="notes-intro">
+      <h2 class="notes-title">실행 중인 MINIX 3.3.0 관찰하기</h2>
+<h2>이 장에서 볼 것</h2>
+<p>MINIX 3 는 <strong>커널 안의 태스크</strong>(IPC·스케줄·시계), <strong>사용자 공간의 서버</strong>(PM·VFS·RS·DS·VM·IS), 그리고 <strong>드라이버</strong>로 나뉜다. 커널은 메시지 전달과 스케줄링만 하고, 나머지는 모두 별도 프로세스다. 이 장은 그 분할이 실행 중인 시스템에서 어떻게 <em>보이는지</em> 확인하고, 그 모습을 만드는 소스 네 곳을 읽는다.</p>
+
+<h3>1. 부팅 변수가 알려 주는 것</h3>
+<p><kbd>sysenv</kbd> 의 출력은 부트 모니터가 커널에 넘긴 값이다. <code>bootcd=1</code> 과 <code>cdproberoot=1</code> 은 CD 에서 부팅했다는 뜻이고, <code>rootdevname=ram</code> 은 루트 파일 시스템을 램 디스크로 올린다는 뜻이다. <kbd>mount</kbd> 를 보면 <code>/</code> 가 <code>/dev/ram</code> 에, <code>/usr</code> 이 CD 의 <code>c0d2p2</code> 에 읽기 전용으로 붙어 있다. 그래서 파일을 고치면 <code>/</code> 쪽(예: <code>/tmp</code>)에서만 저장되고, 새로고침하면 사라진다.</p>
+
+<h3>2. ps -ax 의 세 종류</h3>
+<ul>
+  <li><strong>PID 가 음수</strong>: 커널 안의 태스크다. <code>-1 kernel</code>, <code>-2 system</code>, <code>-3 clock</code>, <code>-4 idle</code>, <code>-5 asyncm</code>. ps 가 커널 태스크를 음수 번호로 표시한 것이다.</li>
+  <li><strong>작은 양수 PID, 이름만 있는 줄</strong>: 부팅 때 커널이 직접 띄운 서버들이다. <code>1 init</code>(사용자 공간 init), <code>3 ds</code>(데이터 저장), <code>4 rs</code>(재생 서버 RS), <code>5 pm</code>, <code>6 sched</code>, <code>7 vfs</code>, <code>8 memory</code>, <code>9 tty</code>, <code>11 vm</code>, <code>12 pfs</code>.</li>
+  <li><strong><code>/service/…</code> 로 보이는 줄</strong>: RS 가 나중에 시작한 드라이버와 서비스다(<code>pci</code>, <code>input</code>, <code>pckbd</code>, <code>at_wini</code>, <code>procfs</code>, 두 개의 <code>mfs</code> …).</li>
+</ul>
+<p><kbd>ps -al</kbd> 의 <code>RECV</code> 칸은 프로세스가 <strong>누구의 메시지를 기다리는지</strong> 보여 준다. <code>getty</code> 는 <code>(tty) vfs</code> 이다. getty 가 VFS 를 기다리고, VFS 는 그 요청(회선 읽기) 때문에 TTY 태스크를 기다린다는 뜻이다. 괄호 안은 <code>commands/ps/ps.c</code> 의 <code>prrecv</code> 가 VFS 가 다시 기다리는 상대를 적어 준 것이다. MINIX 에서 <em>기다린다</em>는 것은 대부분 <em>메시지를 기다리며 봉쇄된 상태</em>다.</p>
+
+<h3>3. /proc 은 procfs 가 만든 모습이다</h3>
+<p><code>/proc/&lt;pid&gt;/psinfo</code> 는 procfs 가 그때그때 만들어 내는 한 줄이다. 앞부분은 버전, 종류(<code>T</code> 커널 태스크·<code>U</code> 사용자 프로세스·<code>S</code> 시스템 프로세스), 엔드포인트, 이름, 상태 순서다(<code>pid_psinfo</code>). 커널 태스크는 <code>/proc/-1</code> 처럼 음수 디렉터리에 있다. 예제 <code>lua_psinfo</code> 는 이 파일들을 읽어 <code>ps</code> 와 같은 표를 직접 만든다.</p>
+
+<h3>4. 이 터미널은 어떻게 열렸나</h3>
+<p>공식 CD 에서 직렬 회선 <code>tty00</code> 은 꺼져 있다(<code>/etc/ttys</code> 에서 <code>off</code>). MINIX Lab 이미지는 그 줄을 켜고 프로그램을 <code>/bin/sh /etc/serial-shell</code> 로 바꿨다. 사용자 공간 <code>init</code> 는 이 줄을 읽어 <code>start_getty</code> 로 자식을 하나 만들고, 자식은 <code>execv</code> 로 그 프로그램이 된다. 프로그램은 회선을 연 뒤 <code>login -f root</code> 을 실행해 암호 없이 루트 셸을 연다.</p>
+<p>에뮬레이터 쪽에도 한 가지 준비가 필요했다. RS232 드라이버는 <code>devready</code>, 곧 CTS 신호를 검사하고 송신하므로, v86 의 UART 가 모뎀 선을 0 으로 두는 기본 상태로는 출력이 멈춘다. 사이트는 에뮬레이터를 만든 직후 세 모뎀 선을 올린다.</p>
+
+<h3>5. 자가 치유는 코드로 먼저 읽는다</h3>
+<p>재생 서버 RS(<code>ps</code> 의 <code>rs</code>) 는 <code>do_period</code> 를 주기로 돌며 서비스의 하트비트를 검사하고, 죽은 서비스는 <code>restart_service</code> 로 되살린다. 되살리는 방식은 "죽은 것을 그대로 다시 실행"이 아니라 <strong>복제본을 만들고 교체</strong>하는 것이다.</p>
+<p>이 장에서 그 동작을 실제로 겪어 보는 예제는 넣지 않았다. 게스트에서 드라이버를 죽이는 시도를 했을 때 PID 가 바뀌는 것을 확인하지 못했기 때문이다(<code>kill -9</code> 는 오류 없이 돌아왔지만 프로세스가 그대로 남았고, <code>service restart random</code> 은 <em>Device busy</em> 를 돌려주었다). 원인은 아직 밝히지 않았다.</p>
+
+<h3>6. ps -ax 의 목록은 어디서 오나</h3>
+<p>목록의 앞부분(커널 태스크와 작은 번호의 서버)은 <code>/etc/rc</code> 가 시작한 것이 아니라 커널의 <strong>부팅 이미지</strong>다. <code>kmain</code> 이 <code>image</code> 표대로 프로세스 표를 미리 채우고, 모듈 개수가 맞지 않으면 패닉한다. 사용자 공간 <code>init</code> 은 그 뒤에 <code>sh /etc/rc autoboot</code> 를 실행하고, rc 가 끝난 뒤에야 <code>/etc/ttys</code> 의 회선에 <code>start_getty</code> 를 부른다. 즉 지금 이 터미널은 부팅 순서의 맨 끝에서 열렸다.</p>
+<p>이름이 하나 더 헷갈린다. <code>ps</code> 의 <code>1 init</code> 은 <code>/etc/rc</code> 를 실행하는 <strong>사용자 공간 init</strong>(<code>/sbin/init</code>) 이고, 재생 서버 RS 는 별도 줄인 <code>4 rs</code> 이다. 둘은 다른 프로그램이다.</p>
+
+<h2>도전 과제</h2>
+<ul>
+  <li><kbd>ps -al</kbd> 로 자신의 셸의 줄을 찾고, <code>cat /proc/&lt;pid&gt;/psinfo</code> 와 비교해 보라.</li>
+  <li><code>lua_psinfo</code> 를 고쳐 상태별로 개수를 세 보라(<code>S</code>, <code>W</code>, <code>R</code>).</li>
+  <li><code>/proc/-2</code>(SYSTEM 태스크)와 <code>/proc/7</code>(VFS)의 <code>cmdline</code> 을 비교하라.</li>
+</ul>
+    </article>
+  </div>
+  <div id="code-modal" hidden>
+    <div class="code-win" role="dialog" aria-modal="true" aria-label="소스 뷰어">
+      <div class="term-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span id="code-title">src/</span>
+        <span id="code-meta"></span>
+        <button id="code-close" class="ghost-btn" type="button" aria-label="닫기">✕ 닫기</button>
+      </div>
+      <div class="code-main">
+        <div id="code-scroll"><pre id="code-body"></pre></div>
+        <aside id="sym-panel" hidden>
+          <header><b id="sym-name"></b><button id="sym-close" class="ghost-btn" type="button" aria-label="닫기">✕</button></header>
+          <div id="sym-body"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <script src="../js/lab.js"></script>
+  <script src="../js/codeview.js"></script>
+</body>
+</html>
