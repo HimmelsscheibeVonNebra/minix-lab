@@ -5,7 +5,7 @@
 ▶ 단계를 누르면 명령이 게스트에 입력되고, 그 아래에서 그 명령과 관련된 **원본 소스(v3.3.0 태그, 커밋 `588a35b`)** 를
 실제 줄 번호가 붙은 발췌로 읽는다. 식별자를 누르면 정의·사용 위치로 건너간다.
 
-> 이 저장소는 사용자의 강의 저장소 안의 추적되지 않은 디렉터리다. 커밋·푸시·GitHub Pages 설정은 하지 않았다.
+> 공개 주소는 <https://himmelsscheibevonnebra.github.io/minix-lab/> 이다(GitHub Pages, 조직 저장소 `HimmelsscheibeVonNebra/minix-lab`).
 
 ## 로컬에서 여는 법
 
@@ -103,7 +103,7 @@ GitHub Pages 한도(사이트 1 GB, 파일 하나 100 MB) 안에 든다.
   재현해야 하며, "Neither the name of the Vrije Universiteit nor the names of its contributors may be used to endorse or promote
   products derived from this software without specific prior written permission." 같은 파일은 일부 추가 소프트웨어가 GPL 이며
   그 조건을 지켜야 한다고 적고 있다. `src/` 와 게스트 이미지의 사용자 공간(NetBSD 기반, `The NetBSD Foundation, Inc. All rights reserved.`
-  및 캘리포니아대 리전트 표시)은 각 파일의 머리말에 적힌 라이선스를 따른다.
+  및 캘리포니아대 리전트 표시)은 각 파일의 머리말에 적힌 라이선스를 따른다. 원문: `LICENSES/MINIX-LICENSE.txt`(소스 clone 최상위의 `LICENSE`).
 - 게스트 이미지는 공식 ISO(`http://download.minix3.org/iso/minix_R3.3.0-588a35b.iso.bz2`)에서 만든 2차 파생물이다.
 - `src/` 원본 소스: <https://github.com/Stichting-MINIX-Research-Foundation/minix> 태그 `v3.3.0` (커밋 `588a35b9293dcbc89a45881940d00c2ae6d13801`).
 - 사이트 디자인·키트(`css/ js/ build/ bios/ vendor/ scripts/ tests/`): python-lab 구조를 따르는 공용 `lab-kit`.
